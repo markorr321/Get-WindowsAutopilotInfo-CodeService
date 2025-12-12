@@ -1,0 +1,153 @@
+{
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+        "storageAccountName": {
+            "type": "string",
+            "defaultValue": "stautopilotcodes"
+        },
+        "tenantId": {
+            "type": "string"
+        },
+        "appId": {
+            "type": "string"
+        },
+        "appSecret": {
+            "type": "securestring"
+        },
+        "teamsWebhookUrl": {
+            "type": "securestring",
+            "metadata": {
+                "description": "Microsoft Teams Incoming Webhook URL"
+            }
+        },
+        "functionAppUrl": {
+            "type": "string",
+            "metadata": {
+                "description": "URL of the ValidateCode Azure Function"
+            }
+        }
+    },
+    "triggers": {
+        "manual": {
+            "type": "Request",
+            "kind": "Http",
+            "inputs": {
+                "schema": {
+                    "type": "object",
+                    "properties": {
+                        "userEmail": {
+                            "type": "string"
+                        },
+                        "userName": {
+                            "type": "string"
+                        },
+                        "groupTag": {
+                            "type": "string"
+                        }
+                    },
+                    "required": ["userEmail"]
+                }
+            }
+        }
+    },
+    "actions": {
+        "Generate_Code": {
+            "type": "Compose",
+            "inputs": "@{substring(guid(), 0, 6)}",
+            "runAfter": {}
+        },
+        "Calculate_Expiry": {
+            "type": "Compose",
+            "inputs": "@addHours(utcNow(), 1)",
+            "runAfter": {
+                "Generate_Code": ["Succeeded"]
+            }
+        },
+        "Insert_Code_To_Table": {
+            "type": "ApiConnection",
+            "inputs": {
+                "host": {
+                    "connection": {
+                        "name": "@parameters('$connections')['azuretables']['connectionId']"
+                    }
+                },
+                "method": "post",
+                "path": "/v2/storageAccounts/@{encodeURIComponent(parameters('storageAccountName'))}/tables/@{encodeURIComponent('AutopilotCodes')}/entities",
+                "body": {
+                    "PartitionKey": "codes",
+                    "RowKey": "@{toUpper(outputs('Generate_Code'))}",
+                    "TenantId": "@parameters('tenantId')",
+                    "AppId": "@parameters('appId')",
+                    "AppSecret": "@parameters('appSecret')",
+                    "GroupTag": "@{triggerBody()?['groupTag']}",
+                    "Expires": "@{outputs('Calculate_Expiry')}",
+                    "Used": false,
+                    "RequestedBy": "@{triggerBody()?['userEmail']}",
+                    "CreatedAt": "@{utcNow()}"
+                }
+            },
+            "runAfter": {
+                "Calculate_Expiry": ["Succeeded"]
+            }
+        },
+        "Send_Teams_Message": {
+            "type": "Http",
+            "inputs": {
+                "method": "POST",
+                "uri": "@parameters('teamsWebhookUrl')",
+                "headers": {
+                    "Content-Type": "application/json"
+                },
+                "body": {
+                    "@type": "MessageCard",
+                    "@context": "http://schema.org/extensions",
+                    "themeColor": "0076D7",
+                    "summary": "Autopilot Registration Code",
+                    "sections": [
+                        {
+                            "activityTitle": "🔐 Autopilot Registration Access Granted",
+                            "facts": [
+                                {
+                                    "name": "Code",
+                                    "value": "@{toUpper(outputs('Generate_Code'))}"
+                                },
+                                {
+                                    "name": "Expires",
+                                    "value": "@{outputs('Calculate_Expiry')}"
+                                },
+                                {
+                                    "name": "Group Tag",
+                                    "value": "@{if(empty(triggerBody()?['groupTag']), 'Not specified', triggerBody()?['groupTag'])}"
+                                }
+                            ],
+                            "markdown": true
+                        },
+                        {
+                            "text": "**Run this command on the device at OOBE (Shift+F10):**\n\n```\npowershell\nInstall-Script Get-WindowsAutopilotInfoCommunity -Force\nGet-WindowsAutopilotInfoCommunity -Online -Code '@{toUpper(outputs('Generate_Code'))}' -CodeServiceUrl '@{parameters('functionAppUrl')}'\n```\n\n⚠️ This code expires in 1 hour and can only be used once."
+                        }
+                    ]
+                }
+            },
+            "runAfter": {
+                "Insert_Code_To_Table": ["Succeeded"]
+            }
+        },
+        "Response": {
+            "type": "Response",
+            "kind": "Http",
+            "inputs": {
+                "statusCode": 200,
+                "body": {
+                    "code": "@{toUpper(outputs('Generate_Code'))}",
+                    "expires": "@{outputs('Calculate_Expiry')}",
+                    "message": "Code sent to Teams"
+                }
+            },
+            "runAfter": {
+                "Send_Teams_Message": ["Succeeded"]
+            }
+        }
+    },
+    "outputs": {}
+}

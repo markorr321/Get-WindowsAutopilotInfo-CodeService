@@ -1,0 +1,420 @@
+Get-Help .\Get-WindowsAutopilotInfoCommunity.ps1 -Full        pwsh  04:03:30 
+
+NAME
+    C:\Users\markh\OneDrive - Orr365\Documents\PowerShell\Scripts\get-windowsautopilotinfocommunity.ps1
+
+SYNOPSIS
+    Retrieves the Windows AutoPilot deployment details from one or more computers - Community Version
+    GPL LICENSE
+    Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+    documentation files (the "Software"), to deal in the Software without restriction, including without limitation
+    the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and
+    to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+    The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+    the Software.
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO
+    THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+    AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF
+    CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS
+    IN THE SOFTWARE.
+
+
+SYNTAX
+    C:\Users\markh\OneDrive - Orr365\Documents\PowerShell\Scripts\get-windowsautopilotinfocommunity.ps1 [[-Name]
+    <String[]>] [-OutputFile <String>] [-InputFile <String>] [-identifier] [-GroupTag <String>] [-AssignedUser
+    <String>] [-Append] [-Credential <PSCredential>] [-Partner] [-Force] [<CommonParameters>]
+
+    C:\Users\markh\OneDrive - Orr365\Documents\PowerShell\Scripts\get-windowsautopilotinfocommunity.ps1 [[-Name]
+    <String[]>] [-OutputFile <String>] [-InputFile <String>] [-identifier] [-GroupTag <String>] [-AssignedUser
+    <String>] [-Append] [-Credential <PSCredential>] [-Partner] [-Force] -Online [-TenantId <String>] [-AppId
+    <String>] [-AppSecret <String>] [-CertificateSubjectName <String>] [-CertificateThumbprint <String>] [-AddToGroup
+    <String[]>] [-AssignedComputerName <String>] [-Assign] [-Reboot] [-Wipe] [-Sysprep] [-preprov] [-delete]
+    [-updatetag] [-newdevice] [-ChangePK <String>] [<CommonParameters>]
+
+
+DESCRIPTION
+    This script uses WMI to retrieve properties needed for a customer to register a device with Windows Autopilot.
+    Note that it is normal for the resulting CSV file to not collect a Windows Product ID (PKID) value since this is
+    not required to register a device. Only the serial number and hardware hash will be populated.
+
+
+PARAMETERS
+    -Name <String[]>
+        The names of the computers. These can be provided via the pipeline (property name Name or one of the available
+        aliases, DNSHostName, ComputerName, and Computer).
+
+        Required?                    false
+        Position?                    1
+        Default value                @("localhost")
+        Accept pipeline input?       true (ByValue, ByPropertyName)
+        Aliases
+        Accept wildcard characters?  false
+
+    -OutputFile <String>
+        The name of the CSV file to be created with the details for the computers. If not specified, the details will
+        be returned to the PowerShell
+        pipeline.
+
+        Required?                    false
+        Position?                    named
+        Default value
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -InputFile <String>
+        CSV file containing multiple device identifiers
+
+        Required?                    false
+        Position?                    named
+        Default value
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -identifier [<SwitchParameter>]
+        Creates device identifier.  Can be used with OutputFile or Online.  Can also receive inputs from InputFile
+
+        Required?                    false
+        Position?                    named
+        Default value                False
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -GroupTag <String>
+        An optional tag value that should be included in a CSV file that is intended to be uploaded via Intune (not
+        supported by Partner Center or Microsoft Store for Business).
+
+        Required?                    false
+        Position?                    named
+        Default value
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -AssignedUser <String>
+        An optional value specifying the UPN of the user to be assigned to the device. This can only be specified for
+        Intune (not supported by Partner Center or Microsoft Store for Business).
+
+        Required?                    false
+        Position?                    named
+        Default value
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -Append [<SwitchParameter>]
+        Switch to specify that new computer details should be appended to the specified output file, instead of
+        overwriting the existing file.
+
+        Required?                    false
+        Position?                    named
+        Default value                False
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -Credential <PSCredential>
+        Credentials that should be used when connecting to a remote computer (not supported when gathering details
+        from the local computer).
+
+        Required?                    false
+        Position?                    named
+        Default value
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -Partner [<SwitchParameter>]
+        Switch to specify that the created CSV file should use the schema for Partner Center (using serial number,
+        make, and model).
+
+        Required?                    false
+        Position?                    named
+        Default value                False
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -Force [<SwitchParameter>]
+
+        Required?                    false
+        Position?                    named
+        Default value                False
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -Online [<SwitchParameter>]
+        Add computers to Windows Autopilot via the Intune Graph API
+
+        Required?                    true
+        Position?                    named
+        Default value                False
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -TenantId <String>
+
+        Required?                    false
+        Position?                    named
+        Default value
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -AppId <String>
+
+        Required?                    false
+        Position?                    named
+        Default value
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -AppSecret <String>
+
+        Required?                    false
+        Position?                    named
+        Default value
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -CertificateSubjectName <String>
+
+        Required?                    false
+        Position?                    named
+        Default value
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -CertificateThumbprint <String>
+
+        Required?                    false
+        Position?                    named
+        Default value
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -AddToGroup <String[]>
+        Specifies the name of the Entra group that the new device should be added to.
+
+        Required?                    false
+        Position?                    named
+        Default value
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -AssignedComputerName <String>
+        An optional value specifying the computer name to be assigned to the device. This can only be specified with
+        the -Online switch and only works with AAD join scenarios.
+
+        Required?                    false
+        Position?                    named
+        Default value
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -Assign [<SwitchParameter>]
+        Wait for the Autopilot profile assignment. (This can take a while for dynamic groups.)
+
+        Required?                    false
+        Position?                    named
+        Default value                False
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -Reboot [<SwitchParameter>]
+        Reboot the device after the Autopilot profile has been assigned (necessary to download the profile and apply
+        the computer name, if specified).
+
+        Required?                    false
+        Position?                    named
+        Default value                False
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -Wipe [<SwitchParameter>]
+        Wipe the device after the Autopilot profile has been assigned (sends an Intune wipe for Intune managed devices
+        only).
+
+        Required?                    false
+        Position?                    named
+        Default value                False
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -Sysprep [<SwitchParameter>]
+        Kicks off Sysprep after the Autpilot profile has been assigned
+
+        Required?                    false
+        Position?                    named
+        Default value                False
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -preprov [<SwitchParameter>]
+        Presses Windows key 5 times for whiteglove pre-provisioning
+
+        Required?                    false
+        Position?                    named
+        Default value                False
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -delete [<SwitchParameter>]
+        Removes the device if it already exists
+
+        Required?                    false
+        Position?                    named
+        Default value                False
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -updatetag [<SwitchParameter>]
+        Updates group tag on existing devices
+
+        Required?                    false
+        Position?                    named
+        Default value                False
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -newdevice [<SwitchParameter>]
+
+        Required?                    false
+        Position?                    named
+        Default value                False
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    -ChangePK <String>
+        Specifies a product key to inject into the OS.  This will cause the computer to reboot.  This should be
+        combined with
+        the -Online and -Assign switches.
+
+        Required?                    false
+        Position?                    named
+        Default value
+        Accept pipeline input?       false
+        Aliases
+        Accept wildcard characters?  false
+
+    <CommonParameters>
+        This cmdlet supports the common parameters: Verbose, Debug,
+        ErrorAction, ErrorVariable, WarningAction, WarningVariable,
+        OutBuffer, PipelineVariable, and OutVariable. For more information, see
+        about_CommonParameters (https://go.microsoft.com/fwlink/?LinkID=113216).
+
+INPUTS
+
+OUTPUTS
+
+NOTES
+
+
+        Version:        5.0.10
+        Author:         Andrew Taylor
+        WWW:            andrewstaylor.com
+        Creation Date:  14/06/2023
+
+    -------------------------- EXAMPLE 1 --------------------------
+
+    PS > .\Get-WindowsAutoPilotInfo.ps1 -ComputerName MYCOMPUTER -OutputFile .\MyComputer.csv
+
+
+
+
+
+
+    -------------------------- EXAMPLE 2 --------------------------
+
+    PS > .\Get-WindowsAutoPilotInfo.ps1 -ComputerName MYCOMPUTER -OutputFile .\MyComputer.csv -GroupTag Kiosk
+
+
+
+
+
+
+    -------------------------- EXAMPLE 3 --------------------------
+
+    PS > .\Get-WindowsAutoPilotInfo.ps1 -ComputerName MYCOMPUTER -OutputFile .\MyComputer.csv -GroupTag Kiosk
+    -AssignedUser JohnDoe@contoso.com
+
+
+
+
+
+
+    -------------------------- EXAMPLE 4 --------------------------
+
+    PS > .\Get-WindowsAutoPilotInfo.ps1 -ComputerName MYCOMPUTER -OutputFile .\MyComputer.csv -Append
+
+
+
+
+
+
+    -------------------------- EXAMPLE 5 --------------------------
+
+    PS > .\Get-WindowsAutoPilotInfo.ps1 -ComputerName MYCOMPUTER1,MYCOMPUTER2 -OutputFile .\MyComputers.csv
+
+
+
+
+
+
+    -------------------------- EXAMPLE 6 --------------------------
+
+    PS > Get-ADComputer -Filter * | .\GetWindowsAutoPilotInfo.ps1 -OutputFile .\MyComputers.csv
+
+
+
+
+
+
+    -------------------------- EXAMPLE 7 --------------------------
+
+    PS > Get-CMCollectionMember -CollectionName "All Systems" | .\GetWindowsAutoPilotInfo.ps1 -OutputFile
+    .\MyComputers.csv
+
+
+
+
+
+
+    -------------------------- EXAMPLE 8 --------------------------
+
+    PS > .\Get-WindowsAutoPilotInfo.ps1 -ComputerName MYCOMPUTER1,MYCOMPUTER2 -OutputFile .\MyComputers.csv -Partner
+
+
+
+
+
+
+    -------------------------- EXAMPLE 9 --------------------------
+
+    PS > .\GetWindowsAutoPilotInfo.ps1 -Online
+
+
+
+
+
+
+
+RELATED LINKS
